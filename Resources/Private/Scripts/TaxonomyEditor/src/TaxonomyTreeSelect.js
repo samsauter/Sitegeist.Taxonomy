@@ -12,6 +12,7 @@ import {Icon} from '@neos-project/react-ui-components';
 
 import styles from './TaxonomyTreeSelect.module.css';
 import toIdentifierList from './toIdentifierList';
+import isLimitReached from './isLimitReached';
 import "regenerator-runtime/runtime";
 import "core-js/stable";
 
@@ -57,6 +58,7 @@ class TaxonomyTreeSelect extends PureComponent {
 		onInitializeTaxonomyBranches: PropTypes.func.isRequired,
 		openBranches: PropTypes.array,
 		value: PropTypes.array,
+		maxItems: PropTypes.number,
 		sourceValue: PropTypes.array
 	};
 
@@ -99,21 +101,25 @@ class TaxonomyTreeSelect extends PureComponent {
 	}
 
 	renderNodeLabel = node => {
-		const {value = [], onToggleTaxonomy, nodeTypesRegistry} = this.props;
+		const {value = [], maxItems, onToggleTaxonomy, nodeTypesRegistry} = this.props;
 		const nodeType = nodeTypesRegistry.getNodeType(node.nodeType);
 
 		if (nodeTypesRegistry.isOfType(node.nodeType, 'Sitegeist.Taxonomy:Taxonomy')) {
+			const isChecked = value.includes(node.identifier);
+			const isDisabled = !isChecked && isLimitReached(value, maxItems);
+
 			return (
 				<Fragment>
 					<input
 						className={styles.checkbox}
 						type="checkbox"
 						id={`taxonomy-treeselect-node-label-${node.identifier}`}
-						checked={value.includes(node.identifier)}
+						checked={isChecked}
+						disabled={isDisabled}
 						onClick={e => e.stopPropagation()}
 					/>
 					<label
-						className={styles.label}
+						className={mergeClassNames(styles.label, {[styles.isDisabled]: isDisabled})}
 						htmlFor={`taxonomy-treeselect-node-label-${node.identifier}`}
 						onClick={e => {
 							e.stopPropagation();

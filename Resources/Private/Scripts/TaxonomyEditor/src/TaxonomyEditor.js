@@ -9,6 +9,7 @@ import {Button, Icon} from '@neos-project/react-ui-components';
 
 import styles from './TaxonomyEditor.module.css';
 import toIdentifierList from './toIdentifierList';
+import isLimitReached from './isLimitReached';
 
 const withReduxState = connect(state => ({
 	focusedNodeType: selectors.CR.Nodes.focusedSelector(state)?.nodeType
@@ -71,12 +72,16 @@ class TaxonomyEditor extends PureComponent {
 		});
 	}
 
-	// Neos treats a reference with `constraints.maxItems: 1` as a single value
-	get isSingleReference() {
+	get maxItems() {
 		const {focusedNodeType, nodeTypesRegistry, identifier} = this.props;
 		const nodeType = nodeTypesRegistry.getNodeType(focusedNodeType);
 
-		return nodeType?.references?.[identifier]?.constraints?.maxItems === 1;
+		return nodeType?.references?.[identifier]?.constraints?.maxItems;
+	}
+
+	// Neos treats a reference with `constraints.maxItems: 1` as a single value
+	get isSingleReference() {
+		return this.maxItems === 1;
 	}
 
 	handleToggleTaxonomyInSecondaryInspector = taxonomyIdentifier => {
@@ -87,7 +92,7 @@ class TaxonomyEditor extends PureComponent {
 			commit(value.includes(taxonomyIdentifier) ? '' : taxonomyIdentifier);
 		} else if (value.includes(taxonomyIdentifier)) {
 			commit(value.filter(item => item !== taxonomyIdentifier));
-		} else {
+		} else if (!isLimitReached(value, this.maxItems)) {
 			commit([...value, taxonomyIdentifier]);
 		}
 	}
@@ -116,8 +121,15 @@ class TaxonomyEditor extends PureComponent {
 		}
 	});
 
+	// the references editor does not know about `maxItems`, so additions beyond the limit are dropped here
 	handleCommit = value => {
 		const {commit} = this.props;
+		const {length} = toIdentifierList(value);
+		const isAddition = length > toIdentifierList(this.props.value).length;
+
+		if (isAddition && this.maxItems && length > this.maxItems) {
+			return;
+		}
 
 		commit(value);
 	}
@@ -138,6 +150,11 @@ class TaxonomyEditor extends PureComponent {
 						}}
 						commit={this.handleCommit}
 						/>
+					{isLimitReached(toIdentifierList(value), this.maxItems) ? (
+						<p className={styles.hint}>
+							Limit of {this.maxItems} reached. Remove an entry to add another.
+						</p>
+					) : null}
 					<Button
 						className={styles.button}
 						onClick={this.handleOpenSecondaryScreen}
@@ -149,6 +166,7 @@ class TaxonomyEditor extends PureComponent {
 					{secondaryInspectorPortal ? createPortal(
 						<TaxonomyTreeSelect
 							value={toIdentifierList(value)}
+							maxItems={this.maxItems}
 							identifier={identifier}
 							options={options}
 							onToggleTaxonomy={this.handleToggleTaxonomyInSecondaryInspector}

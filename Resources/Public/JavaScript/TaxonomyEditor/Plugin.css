@@ -6,6 +6,10 @@
 .EkaHVG_icon.EkaHVG_icon {
   margin-right: 1em;
 }
+.EkaHVG_hint {
+  opacity: .6;
+  margin: .5em 0 0;
+}
 
 /* css-modules:css-modules://4LJ43l747trGiiPmS3u4ZQ-cZbQIfcXxMXN-MORy25U.css */
 .wzgIPG_taxonomyTreeSelect {
@@ -54,6 +58,10 @@
 }
 label.wzgIPG_label {
   cursor: pointer;
+}
+label.wzgIPG_label.wzgIPG_isDisabled {
+  cursor: not-allowed;
+  opacity: .4;
 }
 .wzgIPG_checkbox {
   display: none;

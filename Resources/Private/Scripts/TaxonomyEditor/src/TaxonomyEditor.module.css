@@ -6,3 +6,8 @@
 .icon.icon {
     margin-right: 1em;
 }
+
+.hint {
+    margin: .5em 0 0;
+    opacity: .6;
+}

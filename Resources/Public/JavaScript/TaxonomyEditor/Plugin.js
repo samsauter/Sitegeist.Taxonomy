@@ -171,7 +171,7 @@
   var init_TaxonomyEditor = __esm({
     "src/TaxonomyEditor.module.css"() {
       init_LpuIka6H0wW0xZU50xiaxv0r1tiLLoEE_LvhxEH9EQg();
-      TaxonomyEditor_default = { "icon": "EkaHVG_icon", "button": "EkaHVG_button" };
+      TaxonomyEditor_default = { "hint": "EkaHVG_hint", "icon": "EkaHVG_icon", "button": "EkaHVG_button" };
     }
   });
 
@@ -188,6 +188,14 @@
     }
   });
 
+  // src/isLimitReached.js
+  var isLimitReached_default;
+  var init_isLimitReached = __esm({
+    "src/isLimitReached.js"() {
+      isLimitReached_default = (value, maxItems) => maxItems > 1 && value.length >= maxItems;
+    }
+  });
+
   // src/TaxonomyEditor.js
   var import_react, import_react_dom, import_prop_types, import_react_redux, import_neos_ui_decorators, import_neos_ui_redux_store, import_react_ui_components, withReduxState, withNeosGlobals, TaxonomyEditor, TaxonomyEditor_default2;
   var init_TaxonomyEditor2 = __esm({
@@ -201,6 +209,7 @@
       import_react_ui_components = __toESM(require_react_ui_components());
       init_TaxonomyEditor();
       init_toIdentifierList();
+      init_isLimitReached();
       withReduxState = (0, import_react_redux.connect)((state) => ({
         focusedNodeType: import_neos_ui_redux_store.selectors.CR.Nodes.focusedSelector(state)?.nodeType
       }));
@@ -242,7 +251,7 @@
               commit(value.includes(taxonomyIdentifier) ? "" : taxonomyIdentifier);
             } else if (value.includes(taxonomyIdentifier)) {
               commit(value.filter((item) => item !== taxonomyIdentifier));
-            } else {
+            } else if (!isLimitReached_default(value, this.maxItems)) {
               commit([...value, taxonomyIdentifier]);
             }
           });
@@ -266,19 +275,28 @@
               };
             }
           }));
+          // the references editor does not know about `maxItems`, so additions beyond the limit are dropped here
           __publicField(this, "handleCommit", (value) => {
             const { commit } = this.props;
+            const { length } = toIdentifierList_default(value);
+            const isAddition = length > toIdentifierList_default(this.props.value).length;
+            if (isAddition && this.maxItems && length > this.maxItems) {
+              return;
+            }
             commit(value);
           });
         }
         componentWillUnmount() {
           this.handleCloseSecondaryScreen();
         }
-        // Neos treats a reference with `constraints.maxItems: 1` as a single value
-        get isSingleReference() {
+        get maxItems() {
           const { focusedNodeType, nodeTypesRegistry, identifier } = this.props;
           const nodeType = nodeTypesRegistry.getNodeType(focusedNodeType);
-          return nodeType?.references?.[identifier]?.constraints?.maxItems === 1;
+          return nodeType?.references?.[identifier]?.constraints?.maxItems;
+        }
+        // Neos treats a reference with `constraints.maxItems: 1` as a single value
+        get isSingleReference() {
+          return this.maxItems === 1;
         }
         render() {
           const { ReferenceEditor, ReferencesEditor, TaxonomyTreeSelect: TaxonomyTreeSelect2, value, identifier, options } = this.props;
@@ -294,7 +312,7 @@
               },
               commit: this.handleCommit
             }
-          ), /* @__PURE__ */ import_react.default.createElement(
+          ), isLimitReached_default(toIdentifierList_default(value), this.maxItems) ? /* @__PURE__ */ import_react.default.createElement("p", { className: TaxonomyEditor_default.hint }, "Limit of ", this.maxItems, " reached. Remove an entry to add another.") : null, /* @__PURE__ */ import_react.default.createElement(
             import_react_ui_components.Button,
             {
               className: TaxonomyEditor_default.button,
@@ -308,6 +326,7 @@
               TaxonomyTreeSelect2,
               {
                 value: toIdentifierList_default(value),
+                maxItems: this.maxItems,
                 identifier,
                 options,
                 onToggleTaxonomy: this.handleToggleTaxonomyInSecondaryInspector,
@@ -366,7 +385,7 @@
   var init_TaxonomyTreeSelect = __esm({
     "src/TaxonomyTreeSelect.module.css"() {
       init_LJ43l747trGiiPmS3u4ZQ_cZbQIfcXxMXN_MORy25U();
-      TaxonomyTreeSelect_default = { "title": "wzgIPG_title", "isDirty": "wzgIPG_isDirty", "nodePath": "wzgIPG_nodePath", "details": "wzgIPG_details", "icon": "wzgIPG_icon", "item": "wzgIPG_item", "checkbox": "wzgIPG_checkbox", "label": "wzgIPG_label", "taxonomyTreeSelect": "wzgIPG_taxonomyTreeSelect", "list": "wzgIPG_list" };
+      TaxonomyTreeSelect_default = { "label": "wzgIPG_label", "title": "wzgIPG_title", "isDirty": "wzgIPG_isDirty", "item": "wzgIPG_item", "icon": "wzgIPG_icon", "list": "wzgIPG_list", "isDisabled": "wzgIPG_isDisabled", "details": "wzgIPG_details", "taxonomyTreeSelect": "wzgIPG_taxonomyTreeSelect", "nodePath": "wzgIPG_nodePath", "checkbox": "wzgIPG_checkbox" };
     }
   });
 
@@ -15613,6 +15632,7 @@
       import_react_ui_components2 = __toESM(require_react_ui_components());
       init_TaxonomyTreeSelect();
       init_toIdentifierList();
+      init_isLimitReached();
       import_runtime2 = __toESM(require_runtime());
       import_stable = __toESM(require_stable());
       resolveContextForNodeLinking = (state, options) => {
@@ -15646,22 +15666,25 @@
             tree: []
           });
           __publicField(this, "renderNodeLabel", (node) => {
-            const { value = [], onToggleTaxonomy, nodeTypesRegistry } = this.props;
+            const { value = [], maxItems, onToggleTaxonomy, nodeTypesRegistry } = this.props;
             const nodeType = nodeTypesRegistry.getNodeType(node.nodeType);
             if (nodeTypesRegistry.isOfType(node.nodeType, "Sitegeist.Taxonomy:Taxonomy")) {
+              const isChecked = value.includes(node.identifier);
+              const isDisabled = !isChecked && isLimitReached_default(value, maxItems);
               return /* @__PURE__ */ import_react2.default.createElement(import_react2.Fragment, null, /* @__PURE__ */ import_react2.default.createElement(
                 "input",
                 {
                   className: TaxonomyTreeSelect_default.checkbox,
                   type: "checkbox",
                   id: `taxonomy-treeselect-node-label-${node.identifier}`,
-                  checked: value.includes(node.identifier),
+                  checked: isChecked,
+                  disabled: isDisabled,
                   onClick: (e) => e.stopPropagation()
                 }
               ), /* @__PURE__ */ import_react2.default.createElement(
                 "label",
                 {
-                  className: TaxonomyTreeSelect_default.label,
+                  className: (0, import_classnames.default)(TaxonomyTreeSelect_default.label, { [TaxonomyTreeSelect_default.isDisabled]: isDisabled }),
                   htmlFor: `taxonomy-treeselect-node-label-${node.identifier}`,
                   onClick: (e) => {
                     e.stopPropagation();
@@ -15759,6 +15782,7 @@
         onInitializeTaxonomyBranches: import_prop_types2.default.func.isRequired,
         openBranches: import_prop_types2.default.array,
         value: import_prop_types2.default.array,
+        maxItems: import_prop_types2.default.number,
         sourceValue: import_prop_types2.default.array
       });
       TaxonomyTreeSelect_default2 = withReduxState2(withNeosGlobals2(TaxonomyTreeSelect));
