@@ -11,6 +11,7 @@ import {selectors} from '@neos-project/neos-ui-redux-store';
 import {Icon} from '@neos-project/react-ui-components';
 
 import styles from './TaxonomyTreeSelect.module.css';
+import toIdentifierList from './toIdentifierList';
 import "regenerator-runtime/runtime";
 import "core-js/stable";
 
@@ -34,7 +35,7 @@ const resolveContextForNodeLinking = (state, options) => {
 const withReduxState = connect((state, {identifier, options}) => {
 	const contextForNodeLinking = resolveContextForNodeLinking(state, options);
 	const unsanitizedSourceValue = selectors.CR.Nodes.focusedSelector(state)?.properties?.[identifier];
-	const sourceValue = Array.isArray(unsanitizedSourceValue) ? unsanitizedSourceValue : [];
+	const sourceValue = toIdentifierList(unsanitizedSourceValue);
 
 	return {contextForNodeLinking, sourceValue};
 });

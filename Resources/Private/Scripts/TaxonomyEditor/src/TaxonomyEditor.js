@@ -1,21 +1,33 @@
 import React, {Fragment, PureComponent} from 'react';
 import {createPortal} from 'react-dom';
 import PropTypes from 'prop-types';
+import {connect} from 'react-redux';
 import {neos} from '@neos-project/neos-ui-decorators';
+import {selectors} from '@neos-project/neos-ui-redux-store';
 
 import {Button, Icon} from '@neos-project/react-ui-components';
 
 import styles from './TaxonomyEditor.module.css';
+import toIdentifierList from './toIdentifierList';
+
+const withReduxState = connect(state => ({
+	focusedNodeType: selectors.CR.Nodes.focusedSelector(state)?.nodeType
+}));
 
 const withNeosGlobals = neos(globalRegistry => {
 	const secondaryEditorsRegistry = globalRegistry.get('inspector').get('secondaryEditors');
 	const editorsRegistry = globalRegistry.get('inspector').get('editors');
 
+	const nodeTypesRegistry = globalRegistry.get('@neos-project/neos-ui-contentrepository');
+
+	const {component: ReferenceEditor} = editorsRegistry.get('Neos.Neos/Inspector/Editors/ReferenceEditor');
 	const {component: ReferencesEditor} = editorsRegistry.get('Neos.Neos/Inspector/Editors/ReferencesEditor');
 	const {component: TaxonomyTreeSelect} = secondaryEditorsRegistry.get('Sitegeist.Taxonomy:TaxonomyTreeSelect');
 
 
 	return {
+		nodeTypesRegistry,
+		ReferenceEditor,
 		ReferencesEditor,
 		TaxonomyTreeSelect
 	};
@@ -24,12 +36,16 @@ const withNeosGlobals = neos(globalRegistry => {
 class TaxonomyEditor extends PureComponent {
 
     static propTypes = {
-		value: PropTypes.string,
+		// a single identifier if the reference is limited to one item, a list otherwise
+		value: PropTypes.oneOfType([PropTypes.string, PropTypes.array]),
 		identifier: PropTypes.string,
 		renderSecondaryInspector: PropTypes.func.isRequired,
 		commit: PropTypes.func.isRequired,
 		options: PropTypes.array,
 
+		focusedNodeType: PropTypes.string,
+		nodeTypesRegistry: PropTypes.object.isRequired,
+		ReferenceEditor: PropTypes.func.isRequired,
 		ReferencesEditor: PropTypes.func.isRequired,
 		TaxonomyTreeSelect: PropTypes.func.isRequired
     };
@@ -55,11 +71,21 @@ class TaxonomyEditor extends PureComponent {
 		});
 	}
 
+	// Neos treats a reference with `constraints.maxItems: 1` as a single value
+	get isSingleReference() {
+		const {focusedNodeType, nodeTypesRegistry, identifier} = this.props;
+		const nodeType = nodeTypesRegistry.getNodeType(focusedNodeType);
+
+		return nodeType?.references?.[identifier]?.constraints?.maxItems === 1;
+	}
+
 	handleToggleTaxonomyInSecondaryInspector = taxonomyIdentifier => {
-		const value = Array.isArray(this.props.value) ? this.props.value : [];
+		const value = toIdentifierList(this.props.value);
 		const {commit} = this.props;
 
-		if (value.includes(taxonomyIdentifier)) {
+		if (this.isSingleReference) {
+			commit(value.includes(taxonomyIdentifier) ? '' : taxonomyIdentifier);
+		} else if (value.includes(taxonomyIdentifier)) {
 			commit(value.filter(item => item !== taxonomyIdentifier));
 		} else {
 			commit([...value, taxonomyIdentifier]);
@@ -97,12 +123,14 @@ class TaxonomyEditor extends PureComponent {
 	}
 
     render() {
-		const {ReferencesEditor, TaxonomyTreeSelect, value, identifier, options} = this.props;
+		const {ReferenceEditor, ReferencesEditor, TaxonomyTreeSelect, value, identifier, options} = this.props;
 		const {secondaryInspectorPortal, openTaxonomyBranchesInSecondaryInspector} = this.state;
+
+		const Editor = this.isSingleReference ? ReferenceEditor : ReferencesEditor;
 
 		return (
 				<div className={styles.taxonomyEditor}>
-					<ReferencesEditor
+					<Editor
 						{...this.props}
 						options={{
 							...options,
@@ -120,7 +148,7 @@ class TaxonomyEditor extends PureComponent {
 					</Button>
 					{secondaryInspectorPortal ? createPortal(
 						<TaxonomyTreeSelect
-							value={Array.isArray(value) ? value : []}
+							value={toIdentifierList(value)}
 							identifier={identifier}
 							options={options}
 							onToggleTaxonomy={this.handleToggleTaxonomyInSecondaryInspector}
@@ -135,4 +163,4 @@ class TaxonomyEditor extends PureComponent {
 		}
 }
 
-export default withNeosGlobals(TaxonomyEditor);
+export default withReduxState(withNeosGlobals(TaxonomyEditor));

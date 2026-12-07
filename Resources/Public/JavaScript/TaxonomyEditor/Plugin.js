@@ -128,11 +128,27 @@
     }
   });
 
+  // node_modules/@neos-project/neos-ui-extensibility/dist/shims/vendor/react-redux/index.js
+  var require_react_redux = __commonJS({
+    "node_modules/@neos-project/neos-ui-extensibility/dist/shims/vendor/react-redux/index.js"(exports, module) {
+      init_readFromConsumerApi();
+      module.exports = readFromConsumerApi("vendor")().reactRedux;
+    }
+  });
+
   // node_modules/@neos-project/neos-ui-extensibility/dist/shims/neosProjectPackages/neos-ui-decorators/index.js
   var require_neos_ui_decorators = __commonJS({
     "node_modules/@neos-project/neos-ui-extensibility/dist/shims/neosProjectPackages/neos-ui-decorators/index.js"(exports, module) {
       init_readFromConsumerApi();
       module.exports = readFromConsumerApi("NeosProjectPackages")().NeosUiDecorators;
+    }
+  });
+
+  // node_modules/@neos-project/neos-ui-extensibility/dist/shims/neosProjectPackages/neos-ui-redux-store/index.js
+  var require_neos_ui_redux_store = __commonJS({
+    "node_modules/@neos-project/neos-ui-extensibility/dist/shims/neosProjectPackages/neos-ui-redux-store/index.js"(exports, module) {
+      init_readFromConsumerApi();
+      module.exports = readFromConsumerApi("NeosProjectPackages")().NeosUiReduxStore;
     }
   });
 
@@ -144,9 +160,9 @@
     }
   });
 
-  // css-modules:css-modules://nSvHlEsf03_q0EA4QzuPPn-nmzD-7NSXJ3OthnL-NmM.css
-  var init_nSvHlEsf03_q0EA4QzuPPn_nmzD_7NSXJ3OthnL_NmM = __esm({
-    "css-modules:css-modules://nSvHlEsf03_q0EA4QzuPPn-nmzD-7NSXJ3OthnL-NmM.css"() {
+  // css-modules:css-modules://LpuIka6H0wW0xZU50xiaxv0r1tiLLoEE-LvhxEH9EQg.css
+  var init_LpuIka6H0wW0xZU50xiaxv0r1tiLLoEE_LvhxEH9EQg = __esm({
+    "css-modules:css-modules://LpuIka6H0wW0xZU50xiaxv0r1tiLLoEE-LvhxEH9EQg.css"() {
     }
   });
 
@@ -154,27 +170,50 @@
   var TaxonomyEditor_default;
   var init_TaxonomyEditor = __esm({
     "src/TaxonomyEditor.module.css"() {
-      init_nSvHlEsf03_q0EA4QzuPPn_nmzD_7NSXJ3OthnL_NmM();
-      TaxonomyEditor_default = { "button": "EkaHVG_button", "icon": "EkaHVG_icon" };
+      init_LpuIka6H0wW0xZU50xiaxv0r1tiLLoEE_LvhxEH9EQg();
+      TaxonomyEditor_default = { "icon": "EkaHVG_icon", "button": "EkaHVG_button" };
+    }
+  });
+
+  // src/toIdentifierList.js
+  var toIdentifierList_default;
+  var init_toIdentifierList = __esm({
+    "src/toIdentifierList.js"() {
+      toIdentifierList_default = (value) => {
+        if (Array.isArray(value)) {
+          return value;
+        }
+        return value ? [value] : [];
+      };
     }
   });
 
   // src/TaxonomyEditor.js
-  var import_react, import_react_dom, import_prop_types, import_neos_ui_decorators, import_react_ui_components, withNeosGlobals, TaxonomyEditor, TaxonomyEditor_default2;
+  var import_react, import_react_dom, import_prop_types, import_react_redux, import_neos_ui_decorators, import_neos_ui_redux_store, import_react_ui_components, withReduxState, withNeosGlobals, TaxonomyEditor, TaxonomyEditor_default2;
   var init_TaxonomyEditor2 = __esm({
     "src/TaxonomyEditor.js"() {
       import_react = __toESM(require_react());
       import_react_dom = __toESM(require_react_dom());
       import_prop_types = __toESM(require_prop_types());
+      import_react_redux = __toESM(require_react_redux());
       import_neos_ui_decorators = __toESM(require_neos_ui_decorators());
+      import_neos_ui_redux_store = __toESM(require_neos_ui_redux_store());
       import_react_ui_components = __toESM(require_react_ui_components());
       init_TaxonomyEditor();
+      init_toIdentifierList();
+      withReduxState = (0, import_react_redux.connect)((state) => ({
+        focusedNodeType: import_neos_ui_redux_store.selectors.CR.Nodes.focusedSelector(state)?.nodeType
+      }));
       withNeosGlobals = (0, import_neos_ui_decorators.neos)((globalRegistry) => {
         const secondaryEditorsRegistry = globalRegistry.get("inspector").get("secondaryEditors");
         const editorsRegistry = globalRegistry.get("inspector").get("editors");
+        const nodeTypesRegistry = globalRegistry.get("@neos-project/neos-ui-contentrepository");
+        const { component: ReferenceEditor } = editorsRegistry.get("Neos.Neos/Inspector/Editors/ReferenceEditor");
         const { component: ReferencesEditor } = editorsRegistry.get("Neos.Neos/Inspector/Editors/ReferencesEditor");
         const { component: TaxonomyTreeSelect2 } = secondaryEditorsRegistry.get("Sitegeist.Taxonomy:TaxonomyTreeSelect");
         return {
+          nodeTypesRegistry,
+          ReferenceEditor,
           ReferencesEditor,
           TaxonomyTreeSelect: TaxonomyTreeSelect2
         };
@@ -197,9 +236,11 @@
             });
           });
           __publicField(this, "handleToggleTaxonomyInSecondaryInspector", (taxonomyIdentifier) => {
-            const value = Array.isArray(this.props.value) ? this.props.value : [];
+            const value = toIdentifierList_default(this.props.value);
             const { commit } = this.props;
-            if (value.includes(taxonomyIdentifier)) {
+            if (this.isSingleReference) {
+              commit(value.includes(taxonomyIdentifier) ? "" : taxonomyIdentifier);
+            } else if (value.includes(taxonomyIdentifier)) {
               commit(value.filter((item) => item !== taxonomyIdentifier));
             } else {
               commit([...value, taxonomyIdentifier]);
@@ -233,11 +274,18 @@
         componentWillUnmount() {
           this.handleCloseSecondaryScreen();
         }
+        // Neos treats a reference with `constraints.maxItems: 1` as a single value
+        get isSingleReference() {
+          const { focusedNodeType, nodeTypesRegistry, identifier } = this.props;
+          const nodeType = nodeTypesRegistry.getNodeType(focusedNodeType);
+          return nodeType?.references?.[identifier]?.constraints?.maxItems === 1;
+        }
         render() {
-          const { ReferencesEditor, TaxonomyTreeSelect: TaxonomyTreeSelect2, value, identifier, options } = this.props;
+          const { ReferenceEditor, ReferencesEditor, TaxonomyTreeSelect: TaxonomyTreeSelect2, value, identifier, options } = this.props;
           const { secondaryInspectorPortal, openTaxonomyBranchesInSecondaryInspector } = this.state;
+          const Editor = this.isSingleReference ? ReferenceEditor : ReferencesEditor;
           return /* @__PURE__ */ import_react.default.createElement("div", { className: TaxonomyEditor_default.taxonomyEditor }, /* @__PURE__ */ import_react.default.createElement(
-            ReferencesEditor,
+            Editor,
             {
               ...this.props,
               options: {
@@ -259,7 +307,7 @@
             /* @__PURE__ */ import_react.default.createElement(
               TaxonomyTreeSelect2,
               {
-                value: Array.isArray(value) ? value : [],
+                value: toIdentifierList_default(value),
                 identifier,
                 options,
                 onToggleTaxonomy: this.handleToggleTaxonomyInSecondaryInspector,
@@ -273,23 +321,19 @@
         }
       };
       __publicField(TaxonomyEditor, "propTypes", {
-        value: import_prop_types.default.string,
+        // a single identifier if the reference is limited to one item, a list otherwise
+        value: import_prop_types.default.oneOfType([import_prop_types.default.string, import_prop_types.default.array]),
         identifier: import_prop_types.default.string,
         renderSecondaryInspector: import_prop_types.default.func.isRequired,
         commit: import_prop_types.default.func.isRequired,
         options: import_prop_types.default.array,
+        focusedNodeType: import_prop_types.default.string,
+        nodeTypesRegistry: import_prop_types.default.object.isRequired,
+        ReferenceEditor: import_prop_types.default.func.isRequired,
         ReferencesEditor: import_prop_types.default.func.isRequired,
         TaxonomyTreeSelect: import_prop_types.default.func.isRequired
       });
-      TaxonomyEditor_default2 = withNeosGlobals(TaxonomyEditor);
-    }
-  });
-
-  // node_modules/@neos-project/neos-ui-extensibility/dist/shims/vendor/react-redux/index.js
-  var require_react_redux = __commonJS({
-    "node_modules/@neos-project/neos-ui-extensibility/dist/shims/vendor/react-redux/index.js"(exports, module) {
-      init_readFromConsumerApi();
-      module.exports = readFromConsumerApi("vendor")().reactRedux;
+      TaxonomyEditor_default2 = withReduxState(withNeosGlobals(TaxonomyEditor));
     }
   });
 
@@ -311,17 +355,9 @@
     }
   });
 
-  // node_modules/@neos-project/neos-ui-extensibility/dist/shims/neosProjectPackages/neos-ui-redux-store/index.js
-  var require_neos_ui_redux_store = __commonJS({
-    "node_modules/@neos-project/neos-ui-extensibility/dist/shims/neosProjectPackages/neos-ui-redux-store/index.js"(exports, module) {
-      init_readFromConsumerApi();
-      module.exports = readFromConsumerApi("NeosProjectPackages")().NeosUiReduxStore;
-    }
-  });
-
-  // css-modules:css-modules://SJseZPc1Hh2X5qFXTglW6u73mlqAf1IyY-lnmvYX9fM.css
-  var init_SJseZPc1Hh2X5qFXTglW6u73mlqAf1IyY_lnmvYX9fM = __esm({
-    "css-modules:css-modules://SJseZPc1Hh2X5qFXTglW6u73mlqAf1IyY-lnmvYX9fM.css"() {
+  // css-modules:css-modules://4LJ43l747trGiiPmS3u4ZQ-cZbQIfcXxMXN-MORy25U.css
+  var init_LJ43l747trGiiPmS3u4ZQ_cZbQIfcXxMXN_MORy25U = __esm({
+    "css-modules:css-modules://4LJ43l747trGiiPmS3u4ZQ-cZbQIfcXxMXN-MORy25U.css"() {
     }
   });
 
@@ -329,8 +365,8 @@
   var TaxonomyTreeSelect_default;
   var init_TaxonomyTreeSelect = __esm({
     "src/TaxonomyTreeSelect.module.css"() {
-      init_SJseZPc1Hh2X5qFXTglW6u73mlqAf1IyY_lnmvYX9fM();
-      TaxonomyTreeSelect_default = { "label": "wzgIPG_label", "list": "wzgIPG_list", "title": "wzgIPG_title", "details": "wzgIPG_details", "item": "wzgIPG_item", "taxonomyTreeSelect": "wzgIPG_taxonomyTreeSelect", "checkbox": "wzgIPG_checkbox", "isDirty": "wzgIPG_isDirty", "nodePath": "wzgIPG_nodePath", "icon": "wzgIPG_icon" };
+      init_LJ43l747trGiiPmS3u4ZQ_cZbQIfcXxMXN_MORy25U();
+      TaxonomyTreeSelect_default = { "title": "wzgIPG_title", "isDirty": "wzgIPG_isDirty", "nodePath": "wzgIPG_nodePath", "details": "wzgIPG_details", "icon": "wzgIPG_icon", "item": "wzgIPG_item", "checkbox": "wzgIPG_checkbox", "label": "wzgIPG_label", "taxonomyTreeSelect": "wzgIPG_taxonomyTreeSelect", "list": "wzgIPG_list" };
     }
   });
 
@@ -15564,38 +15600,39 @@
   });
 
   // src/TaxonomyTreeSelect.js
-  var import_react2, import_prop_types2, import_react_redux, import_classnames, import_neos_ui_decorators2, import_neos_ui_redux_store, import_react_ui_components2, import_runtime2, import_stable, resolveContextForNodeLinking, withReduxState, withNeosGlobals2, TaxonomyTreeSelect, TaxonomyTreeSelect_default2;
+  var import_react2, import_prop_types2, import_react_redux2, import_classnames, import_neos_ui_decorators2, import_neos_ui_redux_store2, import_react_ui_components2, import_runtime2, import_stable, resolveContextForNodeLinking, withReduxState2, withNeosGlobals2, TaxonomyTreeSelect, TaxonomyTreeSelect_default2;
   var init_TaxonomyTreeSelect2 = __esm({
     "src/TaxonomyTreeSelect.js"() {
       import_react2 = __toESM(require_react());
       import_prop_types2 = __toESM(require_prop_types());
-      import_react_redux = __toESM(require_react_redux());
+      import_react_redux2 = __toESM(require_react_redux());
       import_classnames = __toESM(require_classnames());
       import_neos_ui_decorators2 = __toESM(require_neos_ui_decorators());
       init_neos_ui_backend_connector();
-      import_neos_ui_redux_store = __toESM(require_neos_ui_redux_store());
+      import_neos_ui_redux_store2 = __toESM(require_neos_ui_redux_store());
       import_react_ui_components2 = __toESM(require_react_ui_components());
       init_TaxonomyTreeSelect();
+      init_toIdentifierList();
       import_runtime2 = __toESM(require_runtime());
       import_stable = __toESM(require_stable());
       resolveContextForNodeLinking = (state, options) => {
-        const selector = import_neos_ui_redux_store.selectors?.UI?.NodeLinking?.contextForNodeLinking;
+        const selector = import_neos_ui_redux_store2.selectors?.UI?.NodeLinking?.contextForNodeLinking;
         if (typeof selector === "function") {
           const resolvedContext = selector(state);
           if (resolvedContext) {
             return resolvedContext;
           }
         }
-        const focusedNode = import_neos_ui_redux_store.selectors?.CR?.Nodes?.focusedSelector?.(state);
+        const focusedNode = import_neos_ui_redux_store2.selectors?.CR?.Nodes?.focusedSelector?.(state);
         const fallbackContextNode = focusedNode?.contextPath || focusedNode?.identifier || options?.startingPoint;
         return {
           contextNode: fallbackContextNode
         };
       };
-      withReduxState = (0, import_react_redux.connect)((state, { identifier, options }) => {
+      withReduxState2 = (0, import_react_redux2.connect)((state, { identifier, options }) => {
         const contextForNodeLinking = resolveContextForNodeLinking(state, options);
-        const unsanitizedSourceValue = import_neos_ui_redux_store.selectors.CR.Nodes.focusedSelector(state)?.properties?.[identifier];
-        const sourceValue = Array.isArray(unsanitizedSourceValue) ? unsanitizedSourceValue : [];
+        const unsanitizedSourceValue = import_neos_ui_redux_store2.selectors.CR.Nodes.focusedSelector(state)?.properties?.[identifier];
+        const sourceValue = toIdentifierList_default(unsanitizedSourceValue);
         return { contextForNodeLinking, sourceValue };
       });
       withNeosGlobals2 = (0, import_neos_ui_decorators2.neos)((globalRegistry) => {
@@ -15724,7 +15761,7 @@
         value: import_prop_types2.default.array,
         sourceValue: import_prop_types2.default.array
       });
-      TaxonomyTreeSelect_default2 = withReduxState(withNeosGlobals2(TaxonomyTreeSelect));
+      TaxonomyTreeSelect_default2 = withReduxState2(withNeosGlobals2(TaxonomyTreeSelect));
     }
   });
 
